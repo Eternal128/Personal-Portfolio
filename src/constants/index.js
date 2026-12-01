@@ -144,9 +144,11 @@ const experiences = [
     iconBg: "#1a1a1a",
     date: "June 2026 - Present",
     points: [
-      "Shipped AI-generated student learning activities across **14 production files** in a **Next.js, TypeScript, React, and Rust** monorepo, improving student-facing quiz, concept-lesson, and Timeline flows.",
-      "Scaled global readiness to **5 locales** by replacing hard-coded English UI with translation-backed labels across guided notes, progress navigation, and quiz-start flows.",
-      "Eliminated injection risk by escaping **100%** of AI-generated quiz answers before LaTeX and dangerouslySetInnerHTML, hardening student-facing content without losing rich formatting.",
+      "Built **Concept Pages** end to end: AI-generated interactive lessons with manipulable 3D and 2D diagrams, worked solutions, and an adaptive quiz that visualizes each student's specific mistake and re-tests it with new numbers, helping close a **$200K enterprise deal**.",
+      "Shipped two game types (Drag & Sort, Categorize) and Guided Notes, study material with auto-generated diagrams built from a teacher's curriculum, across all **8 activity types** by extending the shared content model and AI-generation pipeline. **15+ reviewed PRs** in three months.",
+      "Built a sortable class dashboard with student join codes and per-question difficulty and Depth-of-Knowledge metadata, and rebuilt the analytics UI in a production **Next.js 16, React 19 and Rust (gRPC, PostgreSQL)** monorepo.",
+      "Replaced a three-panel curriculum picker with one breadcrumb browser on existing gRPC endpoints, with no new Protocol Buffers or schema changes, localized into **5 languages** with a rewritten test suite.",
+      "Fixed a drag-and-drop defect across **6+ game components** and closed **30+ high-priority bugs** in generation, LaTeX rendering and game mechanics.",
     ],
   },
   {
