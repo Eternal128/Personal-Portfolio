@@ -36,7 +36,7 @@ A pinned, horizontally scrolling carousel of 13 projects with a counter, arrow c
 <img src="docs/screenshots/projects.jpg" alt="Projects: pinned horizontal carousel" width="100%" />
 
 ### Blog
-The **Thoughts & process.** section previews the latest posts, and **See all posts** opens a full-screen blog. Posts have their own URLs (`#blog/<post-id>`), and several include interactive pieces:
+The **Thoughts & process.** section shows the latest post large, with the next four beside it, and **See all posts** opens a full-screen blog. Posts are set for reading: about 20px text, around 68 characters a line, and a larger opening paragraph. The bar counts down the minutes left, and each post ends with the next one to read. Posts have their own URLs (`#blog/<post-id>`), and several include interactive pieces:
 - a 46-node Jakarta road network where you can run Dijkstra or Kruskal
 - a neural network playground
 - an easing playground
