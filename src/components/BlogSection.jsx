@@ -1,11 +1,46 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { POSTS } from '../constants/posts';
 
 const PREVIEW_COUNT = 5;
+const EASE = [0.16, 1, 0.3, 1];
 
+// The category sits in the meta line under each title, never above it.
+const metaOf = (post) =>
+  [post.kicker, // taste-skill-ignore: not an eyebrow
+   post.date, post.readingTime && `${post.readingTime} read`].filter(Boolean).join(' · ');
+
+const Thumb = ({ post }) =>
+  post.thumbnail ? (
+    <img src={post.thumbnail} alt="" loading="lazy" />
+  ) : post.hero?.type === 'video' ? (
+    <video src={post.hero.src} autoPlay muted loop playsInline />
+  ) : null;
+
+// One post large, the next four as a list beside it. Each entry is a real link
+// to the post's URL; a plain click opens it in the blog overlay.
 const BlogSection = ({ onOpenBlog, onOpenPost }) => {
-  const previews = POSTS.slice(0, PREVIEW_COUNT);
+  const reduce = useReducedMotion();
+  const [featured, ...rest] = POSTS.slice(0, PREVIEW_COUNT);
+
+  const linkTo = (post) => ({
+    href: `#blog/${encodeURIComponent(post.id)}`,
+    onClick: (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      onOpenPost(post);
+    },
+  });
+
+  const rise = (delay = 0) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 24 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.2 },
+          transition: { duration: 0.7, delay, ease: EASE },
+        };
 
   return (
     <section
@@ -18,153 +53,93 @@ const BlogSection = ({ onOpenBlog, onOpenPost }) => {
       }}
     >
       <style>{`
-        .blog-sec-wrap { width: 100%; padding: 0 clamp(24px, 6vw, 120px); }
-        .blog-sec-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-          gap: 24px;
-          margin-top: 48px;
+        .bs-wrap { width: 100%; padding: 0 clamp(20px, 6vw, 120px); }
+        .bs-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+        .bs-title {
+          margin: 0; font-size: clamp(38px, 5vw, 64px); font-weight: 300;
+          color: var(--fg); letter-spacing: -0.02em; line-height: 1;
         }
-        .blog-card {
-          display: block;
-          text-align: left;
-          background: rgba(var(--fg-rgb),0.02);
-          border: 1px solid rgba(var(--fg-rgb),0.08);
-          border-radius: 14px;
-          overflow: hidden;
-          padding: 0 0 24px;
-          cursor: pointer;
-          transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
-          font-family: 'DM Sans', sans-serif;
+        .bs-all {
+          background: none; border: 0; padding: 8px 0;
+          font: 400 15px 'DM Sans', sans-serif; letter-spacing: 0.02em;
+          color: var(--fg); cursor: none; white-space: nowrap;
         }
-        .blog-card:hover {
-          background: rgba(var(--fg-rgb),0.045);
-          border-color: rgba(var(--fg-rgb),0.16);
-          transform: translateY(-4px);
+        .bs-all:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+        .bs-grid {
+          display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+          gap: clamp(32px, 5vw, 88px); margin-top: clamp(40px, 6vh, 64px); align-items: start;
         }
-        .blog-card:hover .blog-card-arrow { transform: translateX(5px); }
-        .blog-card:hover .blog-card-thumb img,
-        .blog-card:hover .blog-card-thumb video { transform: scale(1.05); }
-        .blog-card-arrow { transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
-        .blog-card-body { padding: 22px 24px 0; }
-        .blog-card-thumb {
-          position: relative;
-          width: 100%;
-          aspect-ratio: 16 / 9;
-          overflow: hidden;
-          background: rgba(var(--fg-rgb),0.03);
+        .bs-post { display: grid; color: inherit; text-decoration: none; cursor: none; }
+        .bs-thumb {
+          overflow: hidden; border-radius: 8px; aspect-ratio: 16 / 10;
+          background: rgba(var(--fg-rgb), 0.06);
         }
-        .blog-card-thumb img,
-        .blog-card-thumb video {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-          transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+        .bs-thumb img, .bs-thumb video {
+          width: 100%; height: 100%; object-fit: cover; display: block;
+          transition: transform 0.6s cubic-bezier(0.16,1,0.3,1);
         }
+        .bs-post:hover .bs-thumb img, .bs-post:hover .bs-thumb video { transform: scale(1.04); }
+        .bs-meta { margin: 8px 0 0; font-size: 14px; color: rgba(var(--fg-rgb), 0.55); }
+        .bs-post-title {
+          margin: 0; font-weight: 400; line-height: 1.18; letter-spacing: -0.01em;
+          color: var(--fg); text-wrap: balance;
+          text-decoration: underline; text-decoration-color: transparent;
+          text-underline-offset: 5px; text-decoration-thickness: 1px;
+          transition: text-decoration-color 0.25s ease;
+        }
+        .bs-post:hover .bs-post-title { text-decoration-color: currentColor; }
+        .bs-excerpt { margin: 12px 0 0; max-width: 56ch; font-size: 17px; line-height: 1.6; color: rgba(var(--fg-rgb), 0.72); }
+
+        .bs-feature { gap: 24px; }
+        .bs-feature .bs-post-title { font-size: clamp(26px, 2.4vw, 36px); }
+
+        .bs-list { display: flex; flex-direction: column; gap: clamp(24px, 3.6vh, 36px); }
+        .bs-row { grid-template-columns: 132px minmax(0, 1fr); gap: 20px; align-items: center; }
+        .bs-row .bs-post-title { font-size: 19px; }
+
+        .bs-post:focus-visible, .bs-all:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; border-radius: 4px; }
+
         @media (max-width: 900px) {
-          .blog-sec-wrap { padding: 0 22px; }
-          .blog-sec-grid { grid-template-columns: 1fr; gap: 16px; }
+          .bs-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media (max-width: 480px) {
+          .bs-row { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
+          .bs-row .bs-post-title { font-size: 17px; }
         }
       `}</style>
 
-      <div className="blog-sec-wrap">
-        {/* Header row */}
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{
-              fontFamily: "'DM Mono', monospace", fontSize: 11,
-              letterSpacing: '0.28em', textTransform: 'uppercase',
-              color: 'rgba(var(--fg-rgb),0.4)', marginBottom: 18,
-            }}>
-              Journal
-            </div>
-            <h2 style={{
-              fontSize: 'clamp(36px, 6vw, 72px)', fontWeight: 300,
-              color: 'var(--fg)', letterSpacing: '-0.02em', lineHeight: 1,
-            }}>
-              Thoughts & process.
-            </h2>
-          </div>
-
-          <button
-            onClick={onOpenBlog}
-            style={{
-              padding: '11px 22px', borderRadius: 100,
-              background: 'rgba(var(--fg-rgb),0.06)',
-              border: '1px solid rgba(var(--fg-rgb),0.12)',
-              color: 'rgba(var(--fg-rgb),0.85)',
-              fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 300,
-              letterSpacing: '0.02em', cursor: 'pointer', whiteSpace: 'nowrap',
-              transition: 'background 0.2s, border-color 0.2s, color 0.2s',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(var(--fg-rgb),0.12)'; e.currentTarget.style.color = 'var(--fg)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(var(--fg-rgb),0.06)'; e.currentTarget.style.color = 'rgba(var(--fg-rgb),0.85)'; }}
-          >
-            See all posts →
+      <div className="bs-wrap">
+        <div className="bs-head">
+          <motion.h2 className="bs-title" {...rise()}>Thoughts &amp; process.</motion.h2>
+          <button type="button" className="bs-all" onClick={onOpenBlog}>
+            See all {POSTS.length} posts →
           </button>
         </div>
 
-        {/* Preview cards */}
-        <div className="blog-sec-grid">
-          {previews.map((p, i) => (
-            <motion.div
-              key={p.id}
-              className="blog-card"
-              role="button"
-              tabIndex={0}
-              aria-label={`Read ${p.title}`}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.6, delay: i * 0.1 }}
-              onClick={() => onOpenPost(p)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onOpenPost(p);
-                }
-              }}
-            >
-              <div className="blog-card-thumb">
-                {p.thumbnail ? (
-                  <img src={p.thumbnail} alt="" />
-                ) : p.hero?.type === 'video' ? (
-                  <video src={p.hero.src} autoPlay muted loop playsInline />
-                ) : null}
+        <div className="bs-grid">
+          {featured && (
+            <motion.a {...linkTo(featured)} className="bs-post bs-feature" {...rise(0.05)}>
+              <div className="bs-thumb"><Thumb post={featured} /></div>
+              <div>
+                <h3 className="bs-post-title">{featured.title}</h3>
+                <p className="bs-excerpt">{featured.excerpt}</p>
+                <p className="bs-meta">{metaOf(featured)}</p>
               </div>
+            </motion.a>
+          )}
 
-              <div className="blog-card-body">
-                <div style={{
-                  fontFamily: "'DM Mono', monospace", fontSize: 10,
-                  letterSpacing: '0.22em', textTransform: 'uppercase',
-                  color: 'rgba(var(--fg-rgb),0.4)', marginBottom: 14,
-                  display: 'flex', justifyContent: 'space-between',
-                }}>
-                  <span>{p.kicker}</span>
-                  <span>{p.date} · {p.readingTime}</span>
+          <div className="bs-list">
+            {rest.map((p, i) => (
+              <motion.a key={p.id} {...linkTo(p)} className="bs-post bs-row" {...rise(0.1 + i * 0.07)}>
+                <div className="bs-thumb"><Thumb post={p} /></div>
+                <div>
+                  <h3 className="bs-post-title">{p.title}</h3>
+                  <p className="bs-meta">{metaOf(p)}</p>
                 </div>
-                <h3 style={{
-                  fontSize: 21, fontWeight: 400, color: 'var(--fg)',
-                  lineHeight: 1.2, marginBottom: 12, letterSpacing: '-0.01em',
-                }}>
-                  {p.title}
-                </h3>
-                <p style={{
-                  fontSize: 14, fontWeight: 300, lineHeight: 1.6,
-                  color: 'rgba(var(--fg-rgb),0.5)', marginBottom: 20,
-                }}>
-                  {p.excerpt}
-                </p>
-                <span style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 8,
-                  fontSize: 12, color: 'rgba(var(--fg-rgb),0.7)', letterSpacing: '0.02em',
-                }}>
-                  Read <span className="blog-card-arrow">↗</span>
-                </span>
-              </div>
-            </motion.div>
-          ))}
+              </motion.a>
+            ))}
+          </div>
         </div>
       </div>
     </section>
